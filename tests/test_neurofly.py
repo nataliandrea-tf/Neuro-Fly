@@ -72,3 +72,11 @@ def test_red_recurrente_responde_a_entradas(setup):
     l1, _, _ = model.step(torch.zeros(1, 10), v)
     l2, _, _ = model.step(torch.ones(1, 10), v)
     assert not torch.allclose(l1, l2)
+
+
+def test_signos_por_tipo_celular():
+    from neurofly.signs import nt_from_type
+    assert nt_from_type("ER4m") == "gaba"
+    assert nt_from_type("Delta7") == "glutamate"
+    assert nt_from_type("EPG") == "acetylcholine" and nt_from_type("PFL3") == "acetylcholine"
+    assert nt_from_type("FB4K") is None and nt_from_type(None) is None

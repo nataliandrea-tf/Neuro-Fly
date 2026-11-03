@@ -116,7 +116,7 @@ class FlyArena2D(gym.Env):
             d.line([S(p) for p in self.trail], fill=(170, 195, 235), width=2)
         angs = self.heading + np.linspace(-self.fov / 2, self.fov / 2, self.n_rays)
         for a in angs:
-            e = self.pos + self.ray_len * self._ray(a) * np.array([math.cos(a), math.sin(a)])
+            e = self.pos + self.ray_len * max(self._ray(a) - 1 / 35, 0) * np.array([math.cos(a), math.sin(a)])
             d.line([S(self.pos), S(e)], fill=(40, 120, 220), width=1)
         cx, cy = S(self.pos); r = self.radius * size * 1.4
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(30, 110, 220))

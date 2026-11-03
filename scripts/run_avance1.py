@@ -17,6 +17,7 @@ from neurofly import (Subgraph, SubgraphConfig, fetch_subgraph, synthetic_subgra
                       structural_stats, degree_preserving, ConnectomeRNN, FlyArena2D)
 from neurofly.prototype import run_episode, evaluate, save_gif, write_summary
 from neurofly.validation import validate_model
+from neurofly.signs import assign_signs, sign_report
 
 
 def main():
@@ -26,6 +27,8 @@ def main():
     ap.add_argument("--out", default="results")
     ap.add_argument("--min-weight", type=int, default=3)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--signos", choices=["literatura", "malecns"], default="literatura",
+                    help="fuente del neurotransmisor de cada neurona (ver src/neurofly/signs.py)")
     args = ap.parse_args()
     torch.manual_seed(args.seed)
 
@@ -40,6 +43,11 @@ def main():
             sys.exit("Falta NEUPRINT_TOKEN (neuprint.janelia.org > Account > Auth Token).")
         sg = fetch_subgraph(token, SubgraphConfig(min_total_weight=args.min_weight))
         sg.save(args.data)
+    # Signo de cada conexión según el neurotransmisor de la neurona presináptica
+    if not args.synthetic:
+        sg = assign_signs(sg, args.signos, os.environ.get("NEUPRINT_TOKEN"))
+        rep = sign_report(sg)
+        print(rep.to_string(index=False))
     # F2.2 Grafo
     g = build_graph(sg)
     stats = structural_stats(g)
@@ -63,6 +71,9 @@ def main():
         "Sinapsis totales representadas": stats["sinapsis_totales"],
         "Densidad de la matriz de conectividad": round(stats["densidad"], 5),
         "Fracción de conexiones inhibitorias": round(stats["fraccion_conexiones_inhibitorias"], 3),
+        "Fuente del signo sináptico": "sintética" if args.synthetic else args.signos,
+        "Neuronas con neurotransmisor sin información (supuestas excitatorias)":
+            int((sg.neurons.get("nt") == "desconocido").sum()) if not args.synthetic else 0,
         "Neuronas de entrada / de salida": f"{len(model.in_ids)} / {len(model.out_ids)}",
         "Parámetros entrenables": model.n_trainable(),
         "Pruebas PR1 a PR4": "aprobadas" if all(checks.values()) else f"fallidas: {checks}",
